@@ -201,6 +201,7 @@ describe("local Electron packaging configuration", () => {
     expect(clientBuildScript).toContain('git("rev-parse", "HEAD")');
     expect(clientBuildScript).toContain("actualCommit !== expectedCommit");
     expect(clientBuildScript).toContain('"archive", expectedCommit');
+    expect(clientBuildScript).toContain("join(outputRoot, `.client-build-${expectedCommit}`)");
     expect(clientBuildScript).toContain("environment.NOTEBOOKS_BUILD_ID = expectedCommit");
     expect(clientSource.commit).toMatch(/^[0-9a-f]{40}$/);
     expect(packageJson.packageManager).toMatch(/^pnpm@\d+\.\d+\.\d+$/);
