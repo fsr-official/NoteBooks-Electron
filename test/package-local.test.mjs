@@ -206,6 +206,37 @@ describe("local Electron packaging configuration", () => {
     expect(clientSource.commit).toMatch(/^[0-9a-f]{40}$/);
     expect(packageJson.packageManager).toMatch(/^pnpm@\d+\.\d+\.\d+$/);
   });
+
+  it("re-packs the AppImage with source-epoch SquashFS and preserves its runtime prefix", async () => {
+    const packageScript = await readFile(join(projectRoot, "scripts", "package-local.mjs"), "utf8");
+
+    expect(packageScript).toContain('"show", "-s", "--format=%ct", sourceCommit');
+    expect(packageScript).toContain('const reproducibleTimestamp = /^\\d+$/.test(sourceCommitTimestamp)');
+    expect(packageScript).toContain('? sourceCommitTimestamp\n  : "0";');
+    expect(packageScript).toContain('execFileSync(appImagePath, ["--appimage-offset"]');
+    expect(packageScript).toContain('if (!/^\\d+$/.test(offsetText))');
+    expect(packageScript).toContain('if (!Number.isSafeInteger(offset) || offset <= 0)');
+
+    expect(packageScript).toContain('"mksquashfs"');
+    expect(packageScript).toContain('"-noappend"');
+    expect(packageScript).toContain('"-comp",\n      "gzip"');
+    expect(packageScript).toContain('"-b",\n      "131072"');
+    expect(packageScript).toContain('"-no-fragments"');
+    expect(packageScript).toContain('"-no-xattrs"');
+    expect(packageScript).toContain('"-all-root"');
+    expect(packageScript).toContain('"-repro-time",\n      reproducibleTimestamp');
+    expect(packageScript).toContain('LC_ALL: "C"');
+    expect(packageScript).toContain('TZ: "UTC"');
+
+    expect(packageScript).toContain(
+      'createReadStream(appImagePath, { start: 0, end: offset - 1 })',
+    );
+    expect(packageScript).toContain('createReadStream(squashfsPath)');
+    expect(packageScript).toContain('createWriteStream(repackedPath, { mode: 0o755 })');
+    expect(packageScript).toContain('await chmod(repackedPath, 0o755)');
+    expect(packageScript).toContain('await rename(repackedPath, appImagePath)');
+    expect(packageScript).toContain('await rm(temporaryRoot, { recursive: true, force: true })');
+  });
 });
 
 describe("packaged Electron verifier", () => {
