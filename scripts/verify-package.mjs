@@ -13,6 +13,7 @@ const unpackedRoot = join(artifactRoot, "linux-unpacked");
 const appAsar = join(unpackedRoot, "resources", "app.asar");
 const metadata = JSON.parse(await readFile(join(releaseRoot, "build-metadata.json"), "utf8"));
 const packageJson = JSON.parse(await readFile(join(projectRoot, "package.json"), "utf8"));
+const clientSource = JSON.parse(await readFile(join(projectRoot, "client-source.json"), "utf8"));
 const electronPackage = JSON.parse(await readFile(join(projectRoot, "node_modules", "electron", "package.json"), "utf8"));
 const lockfile = await readFile(join(projectRoot, "pnpm-lock.yaml"));
 const builderConfig = await readFile(join(projectRoot, "electron-builder.yml"));
@@ -50,6 +51,10 @@ assert(metadata.platform === "linux", "The metadata is not for a Linux package."
 assert(metadata.architecture === process.arch, "The package architecture differs from this host.");
 assert(metadata.sourceCommit && /^[0-9a-f]{40}$/i.test(metadata.sourceCommit), "Missing source commit.");
 assert(metadata.clientCommit && /^[0-9a-f]{40}$/i.test(metadata.clientCommit), "Missing pinned Client commit.");
+assert(
+  metadata.clientCommit.toLowerCase() === clientSource.commit.toLowerCase(),
+  "Build metadata Client commit differs from client-source.json.",
+);
 assert(metadata.targets.join(",") === "dir,AppImage", "Unexpected Linux package targets.");
 assert(await exists(unpackedRoot), "electron-builder linux-unpacked directory is missing.");
 assert(await exists(appAsar), "Packaged resources/app.asar is missing.");

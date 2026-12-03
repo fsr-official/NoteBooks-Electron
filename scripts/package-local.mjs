@@ -47,6 +47,13 @@ const sourceCommit = execFileSync("git", ["rev-parse", "HEAD"], {
   cwd: projectRoot,
   encoding: "utf8",
 }).trim();
+const sourceCommitTimestamp = execFileSync("git", ["show", "-s", "--format=%ct", sourceCommit], {
+  cwd: projectRoot,
+  encoding: "utf8",
+}).trim();
+const reproducibleTimestamp = /^\d+$/.test(sourceCommitTimestamp)
+  ? sourceCommitTimestamp
+  : "0";
 
 function run(command, args, env = process.env) {
   return new Promise((resolvePromise, reject) => {
@@ -105,7 +112,13 @@ await run("pnpm", ["build:electron"]);
 await run(
   "pnpm",
   ["exec", "electron-builder", "--linux", "--publish", "never", "--config", "electron-builder.yml"],
-  { ...process.env, CSC_IDENTITY_AUTO_DISCOVERY: "false" },
+  {
+    ...process.env,
+    CSC_IDENTITY_AUTO_DISCOVERY: "false",
+    SOURCE_DATE_EPOCH: reproducibleTimestamp,
+    TZ: "UTC",
+    LC_ALL: "C",
+  },
 );
 
 await rm(join(artifactRoot, "builder-debug.yml"), { force: true });
@@ -139,6 +152,8 @@ const metadata = {
   targets: ["dir", "AppImage"],
   packageManager: `pnpm@${actualPnpmVersion}`,
   nodeVersion: process.version,
+  sourceCommitTimestamp: reproducibleTimestamp,
+  reproducibleBuild: true,
   lockfileSha256: sha256(lockfile),
   builderConfigSha256: sha256(builderConfig),
   artifacts,
