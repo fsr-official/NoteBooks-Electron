@@ -5,5 +5,21 @@
   "packageManager": "pnpm@12.18.0",
   "engines": {
     "node": ">=20.9.0"
+  },
+  "main": "dist/main/index.js",
+  "scripts": {
+    "build:client": "node scripts/build-client.mjs",
+    "build:electron": "tsc -p tsconfig.json",
+    "build": "pnpm build:client && pnpm build:electron",
+    "dev": "pnpm build && electron .",
+    "start": "electron .",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.30",
+    "electron": "^36.4.0",
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.4"
   }
 }
