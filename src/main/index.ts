@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { app, BrowserWindow, session, shell } from "electron";
+import { app, BrowserWindow, dialog, Menu, session, shell } from "electron";
 import { registerLocalNoteIpc } from "./ipc.js";
 import { APP_ORIGIN, registerAppProtocol, registerAppProtocolScheme } from "./protocol.js";
 import { createNoteSources } from "./note-source.js";
@@ -72,6 +72,25 @@ app.whenReady().then(async () => {
   registerAppProtocol(session.defaultSession, join(app.getAppPath(), "out", "renderer"));
   await localSource.initialize();
   registerLocalNoteIpc(localSource, () => mainWindow);
+  Menu.setApplicationMenu(Menu.buildFromTemplate([
+    {
+      label: "File",
+      submenu: [
+        {
+          label: "Open Local PDF…",
+          accelerator: "CmdOrCtrl+O",
+          click: () => {
+            void localSource.choosePdf().catch((error: unknown) => {
+              const message = error instanceof Error ? error.message : "The PDF could not be opened.";
+              dialog.showErrorBox("Unable to open local PDF", message);
+            });
+          },
+        },
+        { type: "separator" },
+        { role: "quit" },
+      ],
+    },
+  ]));
   await createWindow();
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) void createWindow();

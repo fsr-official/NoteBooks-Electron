@@ -160,6 +160,47 @@ export class LocalNoteSource implements NoteSource {
     if (error) throw new Error("The system could not open this local PDF.");
   }
 
+  async choosePdf(): Promise<void> {
+    const root = await this.getRoot();
+    const options: OpenDialogOptions = {
+      title: "Open a PDF from the selected notes folder",
+      defaultPath: root,
+      properties: ["openFile"],
+      filters: [{ name: "PDF documents", extensions: ["pdf"] }],
+    };
+    const window = this.getWindow();
+    const selection = window
+      ? await dialog.showOpenDialog(window, options)
+      : await dialog.showOpenDialog(options);
+    if (selection.canceled || !selection.filePaths[0]) return;
+
+    const selectedPath = resolve(selection.filePaths[0]);
+    if (!isWithinRoot(root, selectedPath)) {
+      throw new Error("Choose a PDF inside the selected local notes folder.");
+    }
+    const relativePath = toPosix(relative(root, selectedPath));
+    if (!isSafeRelativePath(relativePath) || extname(relativePath).toLowerCase() !== ".pdf") {
+      throw new Error("The selected file is not a supported local PDF.");
+    }
+    let current = root;
+    for (const segment of relativePath.split("/")) {
+      current = join(current, segment);
+      if ((await lstat(current)).isSymbolicLink()) {
+        throw new Error("Symbolic links are not allowed for local PDFs.");
+      }
+    }
+    const canonical = await realpath(selectedPath);
+    if (!isWithinRoot(root, canonical)) {
+      throw new Error("Choose a PDF inside the selected local notes folder.");
+    }
+    const info = await stat(canonical);
+    if (!info.isFile() || info.size > MAX_PDF_BYTES) {
+      throw new Error("PDF exceeds the supported size limit.");
+    }
+    const error = await shell.openPath(canonical);
+    if (error) throw new Error("The system could not open this local PDF.");
+  }
+
   async listSnapshots(id: string): Promise<DesktopNoteSnapshot[]> {
     const entry = await this.findById(id, "notes");
     const files = await readdir(this.historyPath).catch(() => []);
@@ -185,6 +226,13 @@ export class LocalNoteSource implements NoteSource {
       }
     }
     return snapshots.sort((left, right) => right.createdAt.localeCompare(left.createdAt)).slice(0, 100);
+  }
+
+  async history(identity: string | ServerNoteIdentity): Promise<DesktopNoteSnapshot[]> {
+    if (typeof identity !== "string") {
+      throw new Error("Local note history requires a local note identifier.");
+    }
+    return this.listSnapshots(identity);
   }
 
   async restoreSnapshot(snapshotId: string): Promise<DesktopLocalNoteContent> {

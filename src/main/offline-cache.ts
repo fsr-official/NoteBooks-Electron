@@ -168,6 +168,12 @@ function offlineResponse(cached: CachedEntry): Response {
   });
 }
 
+function cacheErrorCode(error: unknown): string {
+  if (typeof error !== "object" || error === null || !("code" in error)) return "unknown";
+  const code = error.code;
+  return typeof code === "string" && /^[A-Z0-9_]{1,32}$/.test(code) ? code : "unknown";
+}
+
 export async function proxyCachedBundle(
   request: Request,
   target: URL,
@@ -209,12 +215,16 @@ export async function proxyCachedBundle(
     throw new Error("Backend bundle response was interrupted");
   }
   if (body) {
-    await saveEntry(key, {
-      etag,
-      contentType: response.headers.get("content-type") ?? "application/json",
-      status: response.status,
-      storedAt: Date.now(),
-    }, body).catch(() => undefined);
+    try {
+      await saveEntry(key, {
+        etag,
+        contentType: response.headers.get("content-type") ?? "application/json",
+        status: response.status,
+        storedAt: Date.now(),
+      }, body);
+    } catch (error) {
+      console.warn("Bundle cache update failed; serving online response.", cacheErrorCode(error));
+    }
   }
   return response;
 }

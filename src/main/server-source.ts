@@ -1,7 +1,11 @@
 import { createHash } from "node:crypto";
 import { getBackendApiBase } from "./api-proxy.js";
 import type { NoteSource } from "./note-source.js";
-import type { ServerNoteContent, ServerNoteIdentity } from "../shared/contracts.js";
+import type {
+  DesktopNoteSnapshot,
+  ServerNoteContent,
+  ServerNoteIdentity,
+} from "../shared/contracts.js";
 
 const GROUPS = ["commerce", "developer", "humanities", "lowersecondary", "science"] as const;
 const NOTE_EXTENSION = /\.(?:md|markdown|mdx)$/i;
@@ -139,5 +143,9 @@ export class ServerNoteSource implements NoteSource {
 
   async write(_identity: string | ServerNoteIdentity, _content: string): Promise<never> {
     throw new Error("Server notes are public and read-only.");
+  }
+
+  async history(_identity: string | ServerNoteIdentity): Promise<DesktopNoteSnapshot[]> {
+    throw new Error("Server note history is unsupported; server notes are read-only.");
   }
 }

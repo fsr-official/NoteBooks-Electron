@@ -12,6 +12,35 @@ await mkdir(outputRoot, { recursive: true });
 const buildRoot = await mkdtemp(join(outputRoot, ".client-build-"));
 const checkoutModules = join(clientRoot, "node_modules");
 
+function buildEnvironment() {
+  const allowedVariables = [
+    "PATH",
+    "HOME",
+    "USERPROFILE",
+    "HOMEDRIVE",
+    "HOMEPATH",
+    "TMP",
+    "TEMP",
+    "TMPDIR",
+    "SystemRoot",
+    "WINDIR",
+    "COMSPEC",
+    "PATHEXT",
+    "APPDATA",
+    "LOCALAPPDATA",
+    "LANG",
+    "LC_ALL",
+    "CI",
+  ];
+  const environment = {};
+  for (const name of allowedVariables) {
+    if (process.env[name] !== undefined) environment[name] = process.env[name];
+  }
+  environment.NODE_ENV = "production";
+  environment.NEXT_PUBLIC_NOTEBOOKS_API_BASE_URL = "app://notebooks/api/v1/";
+  return environment;
+}
+
 function run(command, args, options = {}) {
   return new Promise((resolvePromise, reject) => {
     const child = spawn(command, args, { stdio: "inherit", ...options });
@@ -63,14 +92,15 @@ try {
     });
   });
 
-  await symlink(checkoutModules, join(buildRoot, "node_modules"), "dir");
+  await symlink(
+    checkoutModules,
+    join(buildRoot, "node_modules"),
+    process.platform === "win32" ? "junction" : "dir",
+  );
   const nextBin = join(checkoutModules, "next", "dist", "bin", "next");
   await run(process.execPath, [nextBin, "build", "--webpack"], {
     cwd: buildRoot,
-    env: {
-      ...process.env,
-      NEXT_PUBLIC_NOTEBOOKS_API_BASE_URL: "app://notebooks/api/v1/",
-    },
+    env: buildEnvironment(),
   });
 
   const builtOutput = join(buildRoot, "out");
