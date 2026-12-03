@@ -1,7 +1,9 @@
 import { createHash } from "node:crypto";
 import { execFileSync, spawn } from "node:child_process";
-import { createReadStream } from "node:fs";
-import { access, mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
+import { createReadStream, createWriteStream } from "node:fs";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
+import { access, chmod, mkdir, mkdtemp, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -85,6 +87,63 @@ async function sha256File(path) {
   return hash.digest("hex");
 }
 
+async function repackAppImage(appImagePath, appDirectory) {
+  const offsetText = execFileSync(appImagePath, ["--appimage-offset"], {
+    cwd: projectRoot,
+    encoding: "utf8",
+  }).trim();
+  if (!/^\d+$/.test(offsetText)) {
+    throw new Error(`Could not determine AppImage runtime offset: ${appImagePath}`);
+  }
+  const offset = Number(offsetText);
+  if (!Number.isSafeInteger(offset) || offset <= 0) {
+    throw new Error(`Invalid AppImage runtime offset: ${offsetText}`);
+  }
+
+  const temporaryRoot = await mkdtemp(join(releaseRoot, ".appimage-repack-"));
+  const squashfsPath = join(temporaryRoot, "filesystem.squashfs");
+  const repackedPath = join(temporaryRoot, "repacked.AppImage");
+  try {
+    await run("mksquashfs", [
+      appDirectory,
+      squashfsPath,
+      "-noappend",
+      "-comp",
+      "gzip",
+      "-b",
+      "131072",
+      "-no-fragments",
+      "-no-xattrs",
+      "-all-root",
+      "-repro-time",
+      reproducibleTimestamp,
+      "-no-progress",
+    ], {
+      ...process.env,
+      LC_ALL: "C",
+      TZ: "UTC",
+    });
+
+    async function* contents() {
+      for await (const chunk of createReadStream(appImagePath, { start: 0, end: offset - 1 })) {
+        yield chunk;
+      }
+      for await (const chunk of createReadStream(squashfsPath)) {
+        yield chunk;
+      }
+    }
+
+    await pipeline(
+      Readable.from(contents()),
+      createWriteStream(repackedPath, { mode: 0o755 }),
+    );
+    await chmod(repackedPath, 0o755);
+    await rename(repackedPath, appImagePath);
+  } finally {
+    await rm(temporaryRoot, { recursive: true, force: true });
+  }
+}
+
 await rm(artifactRoot, { recursive: true, force: true });
 await rm(join(releaseRoot, "build-metadata.json"), { force: true });
 await mkdir(releaseRoot, { recursive: true });
@@ -119,6 +178,16 @@ await run(
     TZ: "UTC",
     LC_ALL: "C",
   },
+);
+
+const appImageNames = (await readdir(artifactRoot))
+  .filter((name) => /\.AppImage$/i.test(name));
+if (appImageNames.length !== 1) {
+  throw new Error("Expected exactly one AppImage artifact from the Linux build.");
+}
+await repackAppImage(
+  join(artifactRoot, appImageNames[0]),
+  join(artifactRoot, "linux-unpacked"),
 );
 
 await rm(join(artifactRoot, "builder-debug.yml"), { force: true });
