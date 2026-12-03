@@ -14,7 +14,11 @@ const localSource = noteSources.local;
 function isTrustedAppUrl(value: string): boolean {
   try {
     const url = new URL(value);
-    return url.origin === APP_ORIGIN && url.protocol === "app:" && url.hostname === "notebooks";
+    return url.protocol === "app:"
+      && url.hostname === "notebooks"
+      && !url.username
+      && !url.password
+      && !url.port;
   } catch {
     return false;
   }

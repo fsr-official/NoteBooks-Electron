@@ -3,7 +3,6 @@ import type { LocalNoteSource } from "./local-source.js";
 import type { NotebooksDesktopBridge, NoteFileChange } from "../shared/contracts.js";
 import type { BrowserWindow } from "electron";
 
-const TRUSTED_ORIGIN = "app://notebooks";
 const MAX_CONTENT_BYTES = 2 * 1024 * 1024;
 const registeredChannels = [
   "local-notes:choose",
@@ -26,8 +25,7 @@ function assertTrustedSender(event: IpcMainInvokeEvent): void {
     throw new Error("Untrusted IPC sender.");
   }
   if (
-    url.origin !== TRUSTED_ORIGIN
-    || url.protocol !== "app:"
+    url.protocol !== "app:"
     || url.hostname !== "notebooks"
     || url.username
     || url.password
