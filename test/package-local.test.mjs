@@ -99,7 +99,6 @@ async function createVerifierFixture({
 
   const artifactContents = {
     "NoteBooks-fixture.AppImage": Buffer.from("fixture AppImage payload"),
-    "notebooks-electron-fixture_amd64.deb": Buffer.from("fixture deb payload"),
   };
   const artifactRecords = [];
   for (const [file, content] of Object.entries(artifactContents)) {
@@ -120,7 +119,7 @@ async function createVerifierFixture({
     electronVersion: electronPackage.version,
     platform: "linux",
     architecture: process.arch,
-    targets: ["dir", "deb", "AppImage"],
+    targets: ["dir", "AppImage"],
     packageManager: packageJson.packageManager,
     nodeVersion: process.version,
     lockfileSha256: sha256(lockfile),
@@ -207,7 +206,6 @@ describe("packaged Electron verifier", () => {
     expect(result.status, result.stderr || result.stdout).toBe(0);
     expect(result.stdout).toContain("Package verification: PASS");
     expect(result.stdout).toContain("NoteBooks-fixture.AppImage");
-    expect(result.stdout).toContain("notebooks-electron-fixture_amd64.deb");
   });
 
   it.each(requiredPaths.map((path) => [path]))(
@@ -268,10 +266,8 @@ describe("packaged Electron verifier", () => {
     expect(result.stderr).toContain("Potential secret values found:");
   });
 
-  it.each([
-    ["AppImage", "NoteBooks-fixture.AppImage"],
-    ["deb", "notebooks-electron-fixture_amd64.deb"],
-  ])("detects a changed %s checksum", async (_name, artifact) => {
+  it("detects a changed AppImage checksum", async () => {
+    const artifact = "NoteBooks-fixture.AppImage";
     const fixture = await createVerifierFixture({ tamperArtifact: artifact });
     const result = await runVerifier(fixture);
 
@@ -279,7 +275,7 @@ describe("packaged Electron verifier", () => {
     expect(result.stderr).toContain(`Artifact checksum changed: ${artifact}`);
   });
 
-  it("requires metadata checksums to cover both generated artifacts", async () => {
+  it("requires metadata checksums to cover the generated AppImage", async () => {
     const fixture = await createVerifierFixture({
       artifactMetadata: [
         {
