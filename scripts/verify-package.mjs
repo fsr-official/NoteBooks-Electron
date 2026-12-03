@@ -88,10 +88,13 @@ for (const entry of readerSourceEntries) {
   readerNames.add(name);
 }
 
-const rendererRoots = new Set(entries
-  .filter((entry) => entry.startsWith("out/renderer/"))
-  .map((entry) => entry.split("/").slice(0, 2).join("/")));
-assert(rendererRoots.size === 1 && rendererRoots.has("out/renderer"), "Expected exactly one static renderer export.");
+const outEntries = entries.filter((entry) => entry.startsWith("out/"));
+const outRoots = new Set(outEntries.map((entry) => entry.slice("out/".length).split("/")[0]));
+assert(
+  outRoots.size === 1
+    && outRoots.has("renderer"),
+  "Expected exactly one static renderer export.",
+);
 
 const requiredHtml = [
   "out/renderer/index.html",
@@ -135,7 +138,14 @@ const artifactFiles = (await readdir(artifactRoot))
   .sort();
 assert(artifactFiles.filter((name) => name.endsWith(".AppImage")).length === 1, "Expected exactly one AppImage artifact.");
 assert(artifactFiles.filter((name) => name.endsWith(".deb")).length === 1, "Expected exactly one deb artifact.");
-assert(metadata.artifacts.length === artifactFiles.length, "Artifact metadata does not match output files.");
+const artifactMetadataFiles = metadata.artifacts.map((artifact) => artifact.file);
+const artifactMetadataFileSet = new Set(artifactMetadataFiles);
+assert(
+  artifactMetadataFiles.length === artifactFiles.length
+    && artifactMetadataFileSet.size === artifactFiles.length
+    && artifactFiles.every((name) => artifactMetadataFileSet.has(name)),
+  "Artifact metadata does not match output files.",
+);
 
 for (const artifact of metadata.artifacts) {
   const path = join(artifactRoot, artifact.file);
