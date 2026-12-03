@@ -37,6 +37,7 @@ function buildEnvironment() {
     if (process.env[name] !== undefined) environment[name] = process.env[name];
   }
   environment.NODE_ENV = "production";
+  environment.NOTEBOOKS_BUILD_ID = expectedCommit;
   environment.NEXT_PUBLIC_NOTEBOOKS_API_BASE_URL = "app://notebooks/api/v1/";
   return environment;
 }
