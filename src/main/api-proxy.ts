@@ -141,19 +141,14 @@ async function forwardApiRequest(request: Request, target: URL): Promise<Respons
     if (!boundedBody) return safeError(413);
     body = boundedBody;
   }
-  let upstream: Response;
-  try {
-    upstream = await fetch(target, {
-      method,
-      headers,
-      body,
-      credentials: "omit",
-      redirect: "error",
-      signal: AbortSignal.timeout(30_000),
-    });
-  } catch {
-    return safeError();
-  }
+  const upstream = await fetch(target, {
+    method,
+    headers,
+    body,
+    credentials: "omit",
+    redirect: "error",
+    signal: AbortSignal.timeout(30_000),
+  });
   const responseHeaders = new Headers();
   for (const name of FORWARDED_RESPONSE_HEADERS) {
     const value = upstream.headers.get(name);
