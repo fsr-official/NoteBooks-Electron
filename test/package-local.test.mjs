@@ -49,6 +49,7 @@ async function createVerifierFixture({
   omittedFiles = [],
   tamperArtifact,
   artifactMetadata,
+  clientCommit,
 } = {}) {
   const fixtureRoot = await mkdtemp(join(projectRoot, "test", ".verify-package-fixture-"));
   fixtureRoots.add(fixtureRoot);
@@ -71,6 +72,10 @@ async function createVerifierFixture({
   });
   await writeFile(join(fixtureRoot, ".git"), `gitdir: ${gitDirectory}\n`);
   await writeFile(join(fixtureRoot, "package.json"), JSON.stringify(packageJson));
+  await writeFile(
+    join(fixtureRoot, "client-source.json"),
+    JSON.stringify(clientSource),
+  );
   await writeFile(join(fixtureRoot, "pnpm-lock.yaml"), lockfile);
   await writeFile(join(fixtureRoot, "electron-builder.yml"), builderConfig);
   await writeFile(
@@ -114,7 +119,7 @@ async function createVerifierFixture({
       encoding: "utf8",
     }).trim(),
     sourceTreeClean: true,
-    clientCommit: clientSource.commit,
+    clientCommit: clientCommit ?? clientSource.commit,
     version: packageJson.version,
     electronVersion: electronPackage.version,
     platform: "linux",
@@ -188,6 +193,9 @@ describe("local Electron packaging configuration", () => {
     expect(packageScript).toContain('["build:client"]');
     expect(packageScript).toContain('["build:electron"]');
     expect(packageScript).toContain('"--linux", "--publish", "never"');
+    expect(packageScript).toContain('SOURCE_DATE_EPOCH: reproducibleTimestamp');
+    expect(packageScript).toContain('TZ: "UTC"');
+    expect(packageScript).toContain('LC_ALL: "C"');
     expect(packageScript).toContain('"electron-builder"');
     expect(packageScript).toContain("clientSource.commit");
     expect(clientBuildScript).toContain('git("rev-parse", "HEAD")');
@@ -294,5 +302,15 @@ describe("packaged Electron verifier", () => {
 
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain("Artifact metadata does not match output files.");
+  });
+
+  it("rejects metadata whose Client commit differs from client-source.json", async () => {
+    const fixture = await createVerifierFixture({
+      clientCommit: "0".repeat(40),
+    });
+    const result = await runVerifier(fixture);
+
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain("Build metadata Client commit differs from client-source.json.");
   });
 });
