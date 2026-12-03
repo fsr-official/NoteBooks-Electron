@@ -1,6 +1,8 @@
 {
   "name": "notebooks-electron",
   "version": "0.1.0",
+  "description": "Local NoteBooks desktop shell",
+  "homepage": "https://notebooks.example.invalid/",
   "private": true,
   "packageManager": "pnpm@12.18.0",
   "engines": {
@@ -13,12 +15,15 @@
     "build": "pnpm build:client && pnpm build:electron",
     "dev": "pnpm build && electron .",
     "start": "electron .",
+    "package:local": "node scripts/package-local.mjs",
+    "verify:package": "node scripts/verify-package.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run"
   },
   "devDependencies": {
     "@types/node": "^22.15.30",
     "electron": "^36.4.0",
+    "electron-builder": "26.3.6",
     "typescript": "^5.8.3",
     "vitest": "^3.2.4"
   }

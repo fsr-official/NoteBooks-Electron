@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { cp, mkdir, mkdtemp, readFile, realpath, rm, symlink } from "node:fs/promises";
+import { cp, mkdir, readFile, realpath, rm, symlink } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -9,7 +9,8 @@ const clientRoot = resolve(process.env.NOTEBOOKS_CLIENT_SOURCE || config.default
 const expectedCommit = config.commit;
 const outputRoot = join(projectRoot, "out");
 await mkdir(outputRoot, { recursive: true });
-const buildRoot = await mkdtemp(join(outputRoot, ".client-build-"));
+// A commit-specific path keeps Webpack's generated module IDs stable.
+const buildRoot = join(outputRoot, `.client-build-${expectedCommit}`);
 const checkoutModules = join(clientRoot, "node_modules");
 
 function buildEnvironment() {
@@ -37,6 +38,7 @@ function buildEnvironment() {
     if (process.env[name] !== undefined) environment[name] = process.env[name];
   }
   environment.NODE_ENV = "production";
+  environment.NOTEBOOKS_BUILD_ID = expectedCommit;
   environment.NEXT_PUBLIC_NOTEBOOKS_API_BASE_URL = "app://notebooks/api/v1/";
   return environment;
 }
@@ -75,6 +77,7 @@ try {
     throw new Error(`Client checkout must be at ${expectedCommit}; found ${actualCommit}.`);
   }
   await realpath(checkoutModules);
+  await rm(buildRoot, { recursive: true, force: true });
   await mkdir(buildRoot, { recursive: true });
 
   await new Promise((resolvePromise, reject) => {

@@ -1,0 +1,32 @@
+appId: org.notebooks.desktop
+productName: NoteBooks
+asar: true
+forceCodeSigning: false
+publish: null
+
+directories:
+  output: release/artifacts
+
+files:
+  - dist/**/*
+  - out/renderer/**/*
+  - package.json
+
+linux:
+  category: Education
+  maintainer: NoteBooks Project <maintainers@notebooks.invalid>
+  target:
+    - dir
+    - AppImage
+
+mac:
+  identity: null
+  target:
+    - dmg
+    - zip
+
+win:
+  signAndEditExecutable: false
+  target:
+    - nsis
+    - portable

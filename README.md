@@ -19,7 +19,7 @@ archives the commit into an ignored temporary directory, and stages its static
 export under `out/renderer/`.
 
 ```sh
-pnpm install --allow-build electron --allow-build esbuild
+pnpm install --allow-build electron --allow-build esbuild --allow-build electron-winstaller
 pnpm build:client
 pnpm build:electron
 pnpm start
@@ -35,3 +35,42 @@ The app's `server/` source is read-only and uses public indexes/content. The
 `local/` source uses the folder selected in the desktop app. Local note edits
 and snapshots remain in that folder and Electron's device-only `userData`;
 PDFs are opened by the system viewer without sending their bytes to the API.
+
+## Local Linux packaging
+
+Create unsigned Linux packages and verify their contents locally:
+
+```sh
+pnpm package:local
+pnpm verify:package
+```
+
+The command requires a clean source tree, enforces the pinned pnpm version and
+frozen lockfile, builds the pinned Client export and Electron shell, then
+creates `AppImage` and unpacked `dir` targets under the ignored `release/`
+directory. Debian packaging is intentionally omitted from this Linux build
+because this Fedora host lacks `libcrypt.so.1` required by the bundled FPM
+Ruby runtime. The adjacent
+`release/build-metadata.json` records the Electron source and Client commits,
+Electron runtime and app versions, target, architecture, lock/config hashes,
+and package checksums. The verifier checks
+the packaged static `/`, `/local`, and `/read` routes and rejects bundled
+source, tests, build scripts, environment files, and common secret patterns.
+The Debian maintainer and homepage metadata use reserved `.invalid`
+placeholders and must be replaced as part of any separately approved public
+release.
+
+Packaging is deliberately unsigned and local-only. Publishing is disabled
+(`--publish never`), automatic macOS identity discovery is disabled, macOS
+identity is unset, and Windows executable signing/editing is disabled.
+
+## Signing and public releases
+
+These local artifacts are not signed and are not suitable for public
+distribution. No updater, signing certificate, release channel, or upload
+target is configured. A public release requires separate explicit approval
+and a reviewed release plan covering platform-specific signing, certificate
+storage and access, provenance, artifact verification, update delivery, and
+release permissions. Do not add signing credentials to this repository or
+turn on publishing from the local packaging command. macOS and Windows
+targets are configuration only; they have not been built or verified here.
