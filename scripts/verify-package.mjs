@@ -50,7 +50,7 @@ assert(metadata.platform === "linux", "The metadata is not for a Linux package."
 assert(metadata.architecture === process.arch, "The package architecture differs from this host.");
 assert(metadata.sourceCommit && /^[0-9a-f]{40}$/i.test(metadata.sourceCommit), "Missing source commit.");
 assert(metadata.clientCommit && /^[0-9a-f]{40}$/i.test(metadata.clientCommit), "Missing pinned Client commit.");
-assert(metadata.targets.join(",") === "dir,deb,AppImage", "Unexpected Linux package targets.");
+assert(metadata.targets.join(",") === "dir,AppImage", "Unexpected Linux package targets.");
 assert(await exists(unpackedRoot), "electron-builder linux-unpacked directory is missing.");
 assert(await exists(appAsar), "Packaged resources/app.asar is missing.");
 
@@ -134,10 +134,9 @@ assert(packagedPackage.version === packageJson.version, "The app.asar package ve
 assert(packagedPackage.main === "dist/main/index.js", "The app.asar main entry is incorrect.");
 
 const artifactFiles = (await readdir(artifactRoot))
-  .filter((name) => /\.(?:AppImage|deb)$/i.test(name))
+  .filter((name) => /\.AppImage$/i.test(name))
   .sort();
 assert(artifactFiles.filter((name) => name.endsWith(".AppImage")).length === 1, "Expected exactly one AppImage artifact.");
-assert(artifactFiles.filter((name) => name.endsWith(".deb")).length === 1, "Expected exactly one deb artifact.");
 const artifactMetadataFiles = metadata.artifacts.map((artifact) => artifact.file);
 const artifactMetadataFileSet = new Set(artifactMetadataFiles);
 assert(

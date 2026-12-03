@@ -17,7 +17,6 @@ linux:
   maintainer: NoteBooks Project <maintainers@notebooks.invalid>
   target:
     - dir
-    - deb
     - AppImage
 
 mac:

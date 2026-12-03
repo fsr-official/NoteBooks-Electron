@@ -112,7 +112,7 @@ await rm(join(artifactRoot, "builder-debug.yml"), { force: true });
 
 const artifacts = [];
 for (const name of (await readdir(artifactRoot)).sort()) {
-  if (!/\.(?:AppImage|deb)$/i.test(name)) continue;
+  if (!/\.AppImage$/i.test(name)) continue;
   const path = join(artifactRoot, name);
   const info = await stat(path);
   if (!info.isFile()) continue;
@@ -123,8 +123,8 @@ for (const name of (await readdir(artifactRoot)).sort()) {
   });
 }
 
-if (artifacts.length < 2) {
-  throw new Error("Expected both AppImage and deb artifacts from the Linux build.");
+if (artifacts.length !== 1) {
+  throw new Error("Expected exactly one AppImage artifact from the Linux build.");
 }
 
 const metadata = {
@@ -136,7 +136,7 @@ const metadata = {
   electronVersion: electronPackage.version,
   platform: "linux",
   architecture: process.arch,
-  targets: ["dir", "deb", "AppImage"],
+  targets: ["dir", "AppImage"],
   packageManager: `pnpm@${actualPnpmVersion}`,
   nodeVersion: process.version,
   lockfileSha256: sha256(lockfile),

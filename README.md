@@ -47,8 +47,10 @@ pnpm verify:package
 
 The command requires a clean source tree, enforces the pinned pnpm version and
 frozen lockfile, builds the pinned Client export and Electron shell, then
-creates `deb`, `AppImage`, and unpacked `dir` targets under the ignored
-`release/` directory. The adjacent
+creates `AppImage` and unpacked `dir` targets under the ignored `release/`
+directory. Debian packaging is intentionally omitted from this Linux build
+because this Fedora host lacks `libcrypt.so.1` required by the bundled FPM
+Ruby runtime. The adjacent
 `release/build-metadata.json` records the Electron source and Client commits,
 Electron runtime and app versions, target, architecture, lock/config hashes,
 and package checksums. The verifier checks
@@ -56,8 +58,7 @@ the packaged static `/`, `/local`, and `/read` routes and rejects bundled
 source, tests, build scripts, environment files, and common secret patterns.
 The Debian maintainer and homepage metadata use reserved `.invalid`
 placeholders and must be replaced as part of any separately approved public
-release. On Fedora, the Debian target's bundled FPM may require
-`libxcrypt-compat` when `libcrypt.so.1` is unavailable.
+release.
 
 Packaging is deliberately unsigned and local-only. Publishing is disabled
 (`--publish never`), automatic macOS identity discovery is disabled, macOS
