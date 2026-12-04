@@ -4,7 +4,6 @@ out/
 release/
 coverage/
 *.tsbuildinfo
-.env
-.env.*
+.env*
 !.env.example
 
